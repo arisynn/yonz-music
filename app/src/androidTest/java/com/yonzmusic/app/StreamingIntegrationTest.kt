@@ -155,6 +155,27 @@ st.inspect_video,ys.run=fake_inspect,fake_search
                 val node=texts(root,"Original streaming fi").maxByOrNull {n->val r=android.graphics.Rect();n.getBoundsInScreen(r);r.top}
                 assertNotNull("Remote mini-player visible",node);tap(node!!)
                 delay(2000)
+                suspend fun tapText(label: String) {
+                    val item = withTimeout(5000) {
+                        var match = texts(inst.uiAutomation.rootInActiveWindow, label).firstOrNull()
+                        while (match == null) {
+                            delay(100)
+                            match = texts(inst.uiAutomation.rootInActiveWindow, label).firstOrNull()
+                        }
+                        requireNotNull(match)
+                    }
+                    tap(item)
+                }
+                tapText("Timer tidur")
+                tapText("15 menit")
+                await("Player arms service timer") { app.sleepEnd.value > 0 }
+                val deadline = app.sleepEnd.value
+                scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+                assertEquals(deadline, app.sleepEnd.value)
+                scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+                tapText("Timer tidur")
+                tapText("Batalkan timer")
+                await("Player cancels service timer") { app.sleepEnd.value == 0L }
                 var download=described(inst.uiAutomation.rootInActiveWindow,"Simpan offline")
                 while(download!=null && !download.isClickable)download=download.parent
                 assertNotNull("Shared Now Playing exposes download action",download)

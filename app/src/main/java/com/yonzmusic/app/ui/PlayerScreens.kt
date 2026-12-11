@@ -81,6 +81,24 @@ import kotlinx.coroutines.delay
                         Text("SEDANG DIPUTAR", style = MaterialTheme.typography.labelSmall, color = c.primary)
                         Text(Bahasa.album(track.album), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = c.onSurfaceVariant)
                     }
+                    Box {
+                        var timerMenuOpen by remember { mutableStateOf(false) }
+                        TextButton(onClick = { timerMenuOpen = true }) { Text("Timer tidur") }
+                        DropdownMenu(expanded = timerMenuOpen, onDismissRequest = { timerMenuOpen = false }) {
+                            for (minutes in listOf(15, 30, 45, 60)) {
+                                DropdownMenuItem(text = { Text("$minutes menit") }, onClick = {
+                                    timerMenuOpen = false
+                                    connection.timer(minutes)
+                                })
+                            }
+                            if (sleepEnd > 0) {
+                                DropdownMenuItem(text = { Text("Batalkan timer") }, onClick = {
+                                    timerMenuOpen = false
+                                    connection.timer(0)
+                                })
+                            }
+                        }
+                    }
                     ActionIcon(Icons.Rounded.MoreHoriz, "Opsi lagu", options)
                 }
                 Spacer(Modifier.height(Design.sm))
