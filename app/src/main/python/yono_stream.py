@@ -15,8 +15,8 @@ def inspect_video(ident, control, runtime=None, factory=youtube_dl, format_id=No
         raise EngineError('INVALID_SOURCE','Identitas sumber tidak valid.')
     if format_id is not None and (not isinstance(format_id,str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',format_id)):
         raise EngineError('INVALID_FORMAT','Identitas format tidak valid.')
-    with factory(control,runtime) as dl:
-        dl.params.update(format=(format_id or 'bestaudio')+'[vcodec=none][protocol=https]',skip_download=True)
+    selector = (format_id or 'bestaudio') + '[vcodec=none][protocol=https]'
+    with factory(control, runtime, format_selector=selector) as dl:
         data=dl.extract_info('https://www.youtube.com/watch?v='+ident,download=False)
     control.check()
     if not isinstance(data,dict) or data.get('id')!=ident or data.get('is_live') or data.get('has_drm') or data.get('availability') in {'private','premium_only','subscriber_only','needs_auth'}:

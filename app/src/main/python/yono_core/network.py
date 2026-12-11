@@ -113,7 +113,7 @@ class Reader:
         return getattr(self.wrapped, name)
 
 
-def youtube_dl(control, runtime=None, *, flat=False, output=None):
+def youtube_dl(control, runtime=None, *, flat=False, output=None, format_selector="bestaudio[vcodec=none]/bestaudio"):
     import yt_dlp
     from yt_dlp.networking import _urllib
 
@@ -190,7 +190,7 @@ def youtube_dl(control, runtime=None, *, flat=False, output=None):
         "cachedir": False, "continuedl": False, "overwrites": False,
         "concurrent_fragment_downloads": 1, "progress_hooks": [control.hook],
         "max_filesize": MAX_AUDIO, "external_downloader": None,
-        "format": "bestaudio[vcodec=none]/bestaudio",
+        "format": format_selector,
         "ffmpeg_location": "/__yono_no_implicit_ffmpeg__",
     }
     transport = getattr(control, "network_options", {})

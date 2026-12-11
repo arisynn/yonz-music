@@ -42,6 +42,27 @@ class StreamTests(unittest.TestCase):
             self.assertIsNone(index.find(wanted,exact_source=True)[0])
             self.assertIsNotNone(index.find(old,exact_source=True)[0]);index.close()
 
+    def test_real_selector_preserves_progressive_format_on_refresh(self):
+        from unittest.mock import patch
+        from yt_dlp import YoutubeDL
+
+        def recording(dl, url, download):
+            formats = [
+                dict(format_id=ident, url='https://r1.googlevideo.com/' + ident,
+                     ext='m4a', acodec='aac', vcodec='none', abr=rate, protocol=protocol)
+                for ident, rate, protocol in [('139', 48, 'https'), ('140', 128, 'https'),
+                                               ('hls', 256, 'm3u8_native')]
+            ]
+            return dl.process_ie_result(dict(id='aqz-KE-bpKQ', title='Fixture',
+                                             extractor='fixture', extractor_key='Fixture',
+                                             webpage_url=url, formats=formats), download=False)
+
+        with patch.object(YoutubeDL, 'extract_info', recording):
+            for requested, expected in [(None, '140'), ('139', '139')]:
+                with self.subTest(requested=requested):
+                    result = inspect_video('aqz-KE-bpKQ', Control('fixture'), format_id=requested)
+                    self.assertEqual(expected, result['format_id'])
+
     def test_expired_reference_can_only_request_the_same_format(self):
         r,_=self.extract(format_id='251');self.assertEqual(r['format_id'],'251')
         with self.assertRaises(EngineError):self.extract({'format_id':'140','ext':'m4a'},format_id='251')
