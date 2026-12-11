@@ -9,8 +9,9 @@ from yono_core.network import youtube_dl
 
 PAGE = 12
 MAX_PAGE = 2
+MIN_QUERY_LENGTH = 2
 ID = re.compile(r"[A-Za-z0-9_-]{11}\Z")
-HOSTS = {"youtube.com", "www.youtube.com", "music.youtube.com", "youtu.be"}
+HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
 
 
 def clean(value, limit=250):
@@ -58,7 +59,7 @@ def normalize(row):
 def run(payload, control, factory=youtube_dl):
     query = clean(payload.get("query"), 200)
     page = payload.get("page", 0)
-    if not query or len(query) < 3 or type(page) is not int or not 0 <= page <= MAX_PAGE:
+    if len(query) < MIN_QUERY_LENGTH or type(page) is not int or not 0 <= page <= MAX_PAGE:
         raise ValueError("invalid search")
     ident = video_id(query)
     if "://" in query and not ident:

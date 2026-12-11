@@ -52,7 +52,7 @@ android {
             matchingFallbacks += listOf("debug")
         }
         release {
-            buildConfigField("boolean","ONLINE_SEARCH_PREVIEW",providers.gradleProperty("onlineSearchEnabled").orElse("false").get().toBoolean().toString())
+            buildConfigField("boolean","ONLINE_SEARCH_PREVIEW",providers.gradleProperty("onlineSearchEnabled").orElse("true").get().toBoolean().toString())
             signingConfig = signingConfigs.findByName("ownerRelease")
             isMinifyEnabled = true
             isShrinkResources = true

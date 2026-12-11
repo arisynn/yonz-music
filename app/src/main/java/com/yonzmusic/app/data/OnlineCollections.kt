@@ -22,7 +22,13 @@ object OnlineCollectionContract {
     const val PREFIX="online-playlist:"
     fun playlistUrl(value:String):String {
         require(value.length<=4096){"Tautan terlalu panjang."}
-        val u=URI(value.trim());require(u.scheme=="https" && u.host in setOf("music.youtube.com","www.youtube.com","youtube.com") && u.userInfo==null && u.port in setOf(-1,443) && u.fragment==null && u.path in setOf("/playlist","/watch")){"Gunakan tautan playlist publik YouTube Music / YouTube."}
+        val u = URI(value.trim())
+        val validPath = when (u.host) {
+            "music.youtube.com", "www.youtube.com", "m.youtube.com", "youtube.com" -> u.path in setOf("/playlist", "/watch")
+            "youtu.be" -> StreamRepository.valid(u.path.orEmpty().removePrefix("/"))
+            else -> false
+        }
+        require(u.scheme=="https" && u.userInfo==null && u.port in setOf(-1,443) && u.fragment==null && validPath){"Gunakan tautan playlist publik YouTube Music / YouTube."}
         val params=u.rawQuery.orEmpty().split('&').filter{it.isNotBlank()}.map{it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=',""),"UTF-8")}
         val ids=params.filter{it.first=="list"}.map{it.second}
         require(ids.size==1 && ids[0].matches(Regex("[A-Za-z0-9_-]{10,200}"))){"ID playlist tidak valid."}

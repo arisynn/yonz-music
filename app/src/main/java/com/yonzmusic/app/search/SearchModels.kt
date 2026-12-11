@@ -15,6 +15,7 @@ class SearchFailure(val userMessage: String): Exception(userMessage)
 
 /** Remote metadata never becomes a local track or evidence of a licensed download. */
 object SearchContract {
+    const val MIN_QUERY_LENGTH = 2
     val sourceHosts=setOf("www.youtube.com","youtube.com","music.youtube.com","youtu.be")
     val artHosts=setOf("i.ytimg.com","img.youtube.com")
     fun https(value: String,hosts: Set<String>): Boolean=runCatching {

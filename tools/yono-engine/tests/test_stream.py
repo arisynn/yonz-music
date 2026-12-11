@@ -63,6 +63,37 @@ class StreamTests(unittest.TestCase):
                     result = inspect_video('aqz-KE-bpKQ', Control('fixture'), format_id=requested)
                     self.assertEqual(expected, result['format_id'])
 
+    def test_playback_prefers_aac_and_preserves_the_exact_format_on_refresh(self):
+        import json
+        from unittest.mock import patch
+        from yt_dlp import YoutubeDL
+        from yono_stream import execute
+
+        video_id = 'aqz-KE-bpKQ'
+        opus = dict(format_id='251', ext='webm', acodec='opus', vcodec='none',
+                    protocol='https', abr=160, url='https://r1.googlevideo.com/opus')
+        aac = dict(format_id='140', ext='m4a', acodec='mp4a.40.2', vcodec='none',
+                   protocol='https', abr=128, url='https://r1.googlevideo.com/aac')
+        hls_aac = dict(aac, format_id='hls', protocol='m3u8_native', abr=256)
+        cases = [([opus, aac], None, '140'), ([opus, aac], '251', '251'),
+                 ([opus, hls_aac], None, '251'), ([opus], '140', None)]
+
+        for formats, requested, expected in cases:
+            def recording(dl, url, download):
+                return dl.process_ie_result(dict(id=video_id, title='Fixture',
+                                                 extractor='fixture', extractor_key='Fixture',
+                                                 webpage_url=url, formats=formats), download=False)
+
+            with self.subTest(requested=requested, expected=expected), patch.object(YoutubeDL, 'extract_info', recording):
+                payload = json.dumps({'video_id': video_id, 'format_id': requested})
+                result = json.loads(execute(payload, json.dumps({'job_id': 'fixture'}), None))
+                if expected is None:
+                    self.assertFalse(result['ok'])
+                    self.assertEqual('FORMAT', result['code'])
+                else:
+                    self.assertTrue(result['ok'], result)
+                    self.assertEqual(expected, result['format_id'])
+
     def test_expired_reference_can_only_request_the_same_format(self):
         r,_=self.extract(format_id='251');self.assertEqual(r['format_id'],'251')
         with self.assertRaises(EngineError):self.extract({'format_id':'140','ext':'m4a'},format_id='251')

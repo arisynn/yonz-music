@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit, parse_qs
 from yono_core.control import Control, Stopped
 from yono_core.network import youtube_dl
-from yono_search import normalize, clean
+from yono_search import HOSTS, ID, normalize, clean
 
 MAX_SONGS = 500
 
@@ -12,9 +12,10 @@ def canonical(value):
     if not isinstance(value, str) or len(value)>4096:
         raise ValueError('invalid URL')
     u=urlsplit(value.strip())
-    if u.scheme!='https' or u.hostname not in {'music.youtube.com','youtube.com','www.youtube.com'} or u.username or u.password or u.port not in (None,443) or u.fragment or u.path not in {'/playlist','/watch'}:
+    valid_path = ID.fullmatch(u.path.removeprefix('/')) if u.hostname == 'youtu.be' else u.path in {'/playlist', '/watch'}
+    if u.scheme!='https' or u.hostname not in HOSTS or u.username is not None or u.password is not None or u.port not in (None,443) or u.fragment or not valid_path:
         raise ValueError('invalid source')
-    ids=parse_qs(u.query).get('list',[])
+    ids=parse_qs(u.query, keep_blank_values=True).get('list',[])
     if len(ids)!=1 or not re.fullmatch(r'[A-Za-z0-9_-]{10,200}',ids[0]) or ids[0].startswith(('RD','UL','WL','LL')):
         raise ValueError('use a fixed public playlist')
     return 'https://music.youtube.com/playlist?list='+ids[0]

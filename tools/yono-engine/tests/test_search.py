@@ -17,6 +17,7 @@ class SearchTests(unittest.TestCase):
         r=row();r['thumbnails']=[{'url':'https://i.ytimg.com.evil.test/a'}];self.assertEqual('',normalize(r)['artwork'])
     def test_links_are_strict_and_no_credentials(self):
         self.assertEqual(VIDEO,video_id('https://youtu.be/'+VIDEO));self.assertEqual(VIDEO,video_id('https://www.youtube.com/shorts/'+VIDEO))
+        self.assertEqual(VIDEO,video_id('https://m.youtube.com/watch?v='+VIDEO))
         for url in ['https://u:p@youtube.com/watch?v='+VIDEO,'https://youtube.com.evil.test/watch?v='+VIDEO,'http://youtube.com/watch?v='+VIDEO]:self.assertIsNone(video_id(url))
     def test_search_is_flat_no_download_and_pages_are_bounded(self):
         calls=[]
@@ -25,7 +26,7 @@ class SearchTests(unittest.TestCase):
             def __exit__(self,*a):pass
             def extract_info(self,target,download):calls.append((target,download));return {'entries':[row('abcdefghij'+str(i%10)) for i in range(25)]}
         def factory(c,**opts):self.assertEqual({'flat':True},opts);return Fake()
-        r=run({'query':'original audio','page':0},Control('fixture'),factory);self.assertFalse(calls[0][1]);self.assertEqual('ytsearch13:original audio',calls[0][0]);self.assertEqual('1',r['next']);self.assertLessEqual(len(r['songs']),12)
+        r=run({'query':'IU','page':0},Control('fixture'),factory);self.assertFalse(calls[0][1]);self.assertEqual('ytsearch13:IU',calls[0][0]);self.assertEqual('1',r['next']);self.assertLessEqual(len(r['songs']),12)
         with self.assertRaises(ValueError):run({'query':'xxy','page':999},Control('fixture'),factory)
     def test_exact_link_never_substitutes_other_recording(self):
         class Fake:

@@ -14,6 +14,11 @@ class OnlinePlaylistTests(unittest.TestCase):
     def test_canonical(self):
         self.assertEqual(canonical('https://music.youtube.com/playlist?list=PL1234567890&si=x'),'https://music.youtube.com/playlist?list=PL1234567890')
         self.assertEqual(canonical('https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=PL1234567890'),'https://music.youtube.com/playlist?list=PL1234567890')
+        self.assertEqual(canonical('https://m.youtube.com/playlist?list=PL1234567890'),'https://music.youtube.com/playlist?list=PL1234567890')
+        self.assertEqual(canonical('https://youtu.be/aqz-KE-bpKQ?list=PL1234567890&si=x'),'https://music.youtube.com/playlist?list=PL1234567890')
+        for url in ['https://youtu.be/playlist?list=PL1234567890','https://youtu.be/aqz-KE-bpKQ','https://m.youtube.com/playlist?list=PL1234567890&list=']:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                canonical(url)
     def test_unsafe_dynamic_duplicate_query(self):
         for url in ['http://music.youtube.com/playlist?list=PL1234567890','https://music.youtube.com.evil/playlist?list=PL1234567890','https://user@music.youtube.com/playlist?list=PL1234567890','https://music.youtube.com/playlist?list=RD1234567890','https://music.youtube.com/playlist?list=PL1234567890&list=PLabcdefghij']:
             with self.assertRaises(ValueError):canonical(url)

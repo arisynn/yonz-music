@@ -14,6 +14,8 @@ class OnlineCollectionContractTest {
         val expected="https://music.youtube.com/playlist?list=PL123456789012345"
         assertEquals(expected,OnlineCollectionContract.playlistUrl("https://music.youtube.com/playlist?list=PL123456789012345&si=tracking"))
         assertEquals(expected,OnlineCollectionContract.playlistUrl("https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=PL123456789012345"))
+        assertEquals(expected,OnlineCollectionContract.playlistUrl("https://m.youtube.com/playlist?list=PL123456789012345"))
+        assertEquals(expected,OnlineCollectionContract.playlistUrl("https://youtu.be/aqz-KE-bpKQ?list=PL123456789012345&si=tracking"))
     }
     @Test fun unsafeDynamicAndAmbiguousLinksAreRejected() {
         listOf("http://music.youtube.com/playlist?list=PL1234567890","https://music.youtube.com.evil/playlist?list=PL1234567890","https://x@music.youtube.com/playlist?list=PL1234567890","https://music.youtube.com:444/playlist?list=PL1234567890","https://music.youtube.com/playlist?list=RD1234567890","https://music.youtube.com/playlist?list=PL1234567890&list=PLabcdefghij","https://music.youtube.com/playlist?list=PL1234567890#secret").forEach {

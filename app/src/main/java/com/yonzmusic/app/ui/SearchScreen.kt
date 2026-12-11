@@ -41,7 +41,9 @@ import com.yonzmusic.app.ui.icons.SkipNext
     val online=onlineSelection && BuildConfig.ONLINE_SEARCH_PREVIEW
     val provider by vm.searchProvider.collectAsStateWithLifecycle()
     val response by vm.onlineSearch.state.collectAsStateWithLifecycle()
-    val state=response.takeIf {it.provider==provider && it.query==SearchContract.query(query)} ?: OnlineSearchState(query,provider,loading=query.trim().length>=3)
+    val normalizedQuery = SearchContract.query(query)
+    val canSearch = normalizedQuery.length >= SearchContract.MIN_QUERY_LENGTH
+    val state=response.takeIf {it.provider==provider && it.query==normalizedQuery} ?: OnlineSearchState(normalizedQuery,provider,loading=canSearch)
     val recent by vm.recentSearch.collectAsStateWithLifecycle()
     val playback by vm.playback.state.collectAsStateWithLifecycle()
     val localSource=remember(playback.id,tracks){tracks.firstOrNull {it.id==playback.id}?.sourceIdentity}
@@ -86,7 +88,7 @@ import com.yonzmusic.app.ui.icons.SkipNext
         if(!online)Box(Modifier.weight(1f)) {LocalSearchResults(query,tracks,playlists,favorites,activeId,onPlay,onMenu,onPlaylist)}
         else {
             LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(horizontal=Design.page,vertical=Design.sm),verticalArrangement=Arrangement.spacedBy(Design.sm)) {
-                if(query.trim().length<3) {
+                if(!canSearch) {
                     if(query.isBlank() && recent.isNotEmpty())item {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                             Text("Pencarian terakhir",style=MaterialTheme.typography.titleSmall)

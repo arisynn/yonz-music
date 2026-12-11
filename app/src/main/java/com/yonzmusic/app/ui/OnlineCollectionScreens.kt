@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -42,12 +44,15 @@ import com.yonzmusic.app.search.OnlineSong
 @Composable fun OnlinePlaylistImportDialog(vm:MusicViewModel,close:()->Unit) {
     val busy by vm.onlinePlaylistLoading.collectAsStateWithLifecycle();val preview by vm.onlinePlaylistPreview.collectAsStateWithLifecycle();val error by vm.onlinePlaylistError.collectAsStateWithLifecycle()
     var url by rememberSaveable{mutableStateOf("")};var name by rememberSaveable{mutableStateOf("")}
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(preview?.collection?.id){name=preview?.collection?.name.orEmpty()}
     fun dismiss(){vm.closeOnlineImport();close()}
     AlertDialog(modifier=Modifier.imePadding(),properties=DialogProperties(decorFitsSystemWindows=false),onDismissRequest={dismiss()},title={Text("Daftar putar daring")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(Design.sm)) {
         if(preview==null) {
-            OutlinedTextField(url,{url=it.take(4096)},label={Text("Tautan YouTube Music / YouTube")},maxLines=3,enabled=!busy,modifier=Modifier.fillMaxWidth())
-            Text("Baca daftar publik lalu periksa sebelum menyimpan. Tidak mengunduh audio.",style=MaterialTheme.typography.bodySmall)
+            OutlinedTextField(url,{url=it.take(4096)},label={Text("Tautan YouTube Music / YouTube")},maxLines=3,
+                enabled=!busy, modifier=Modifier.fillMaxWidth(), isError=error.isNotBlank(),
+                supportingText={Text(error.ifBlank { "Gunakan tautan daftar putar publik." })})
         } else {
             OutlinedTextField(name,{name=it.take(100)},label={Text("Nama daftar putar")},singleLine=true,modifier=Modifier.fillMaxWidth())
             val p=preview!!
@@ -56,9 +61,20 @@ import com.yonzmusic.app.search.OnlineSong
                 itemsIndexed(p.collection.songs){i,s->Text("${i+1}. ${s.title}",maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodyMedium,modifier=Modifier.padding(vertical=Design.xs))}
             }
         }
-        if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
-    }},confirmButton={TextButton({if(preview==null)vm.readOnlinePlaylist(url)else {vm.saveOnlinePreview(name);close()}},enabled=!busy && if(preview==null)url.isNotBlank()else name.isNotBlank()){Text(if(preview==null)"Baca daftar"else "Simpan")}},dismissButton={TextButton({dismiss()}){Text(if(busy)"Batalkan"else "Tutup")}})
+        if(busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("Membaca daftar…", style=MaterialTheme.typography.bodySmall)
+        }
+    }},confirmButton={TextButton({
+        if(preview==null) {
+            focus.clearFocus()
+            keyboard?.hide()
+            vm.readOnlinePlaylist(url)
+        } else {
+            vm.saveOnlinePreview(name)
+            close()
+        }
+    },enabled=!busy && if(preview==null)url.isNotBlank()else name.isNotBlank()){Text(if(preview==null)"Baca daftar"else "Simpan")}},dismissButton={TextButton({dismiss()}){Text(if(busy)"Batalkan"else "Tutup")}})
 }
 
 @Composable fun OnlineCollectionDetail(vm:MusicViewModel,p:OnlineCollection?,activeId:String?,add:()->Unit,download:(OnlineSong)->Unit,back:()->Unit) {

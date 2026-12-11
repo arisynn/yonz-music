@@ -10,12 +10,16 @@ from yono_core.network import youtube_dl
 from yono_core.model import EngineError, Song, thumbnail
 
 
-def inspect_video(ident, control, runtime=None, factory=youtube_dl, format_id=None):
+def inspect_video(ident, control, runtime=None, factory=youtube_dl, format_id=None, *, prefer_aac=False):
     if not isinstance(ident,str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}',ident):
         raise EngineError('INVALID_SOURCE','Identitas sumber tidak valid.')
     if format_id is not None and (not isinstance(format_id,str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',format_id)):
         raise EngineError('INVALID_FORMAT','Identitas format tidak valid.')
-    selector = (format_id or 'bestaudio') + '[vcodec=none][protocol=https]'
+    progressive_audio = '[vcodec=none][protocol=https]'
+    selector = (format_id or 'bestaudio') + progressive_audio
+    if format_id is None and prefer_aac:
+        # Prefer AAC-LC for Android playback. URL refreshes stay pinned to the original format.
+        selector = f'bestaudio{progressive_audio}[ext=m4a][acodec=mp4a.40.2]/{selector}'
     with factory(control, runtime, format_selector=selector) as dl:
         data=dl.extract_info('https://www.youtube.com/watch?v='+ident,download=False)
     control.check()
@@ -67,8 +71,8 @@ def execute(payload_json,config_json,callback):
         payload,config=json.loads(str(payload_json)),json.loads(str(config_json))
         token=Control(config['job_id'],callback,min(25,max(5,int(config.get('timeout_seconds',22)))))
         token.network_options=config.get('network') or {}
-        options={'format_id':payload['format_id']} if payload.get('format_id') is not None else {}
-        result=inspect_video(payload.get('video_id'),token,config.get('runtime'),**options)
+        result = inspect_video(payload.get('video_id'), token, config.get('runtime'),
+                               format_id=payload.get('format_id'), prefer_aac=True)
         return json.dumps({'ok':True,**result},ensure_ascii=False,allow_nan=False)
     except Stopped as error:
         return json.dumps({'ok':False,'code':'CANCELLED' if error.code=='CANCELLED' else 'TIMEOUT',
